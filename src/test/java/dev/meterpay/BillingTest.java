@@ -17,8 +17,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties={
-    "spring.flyway.default-schema=meterpay_spec",
-    "spring.datasource.hikari.connection-init-sql=SET search_path TO meterpay_spec",
     "DEMO_PASSWORD=test-account-password"
 })
 @AutoConfigureMockMvc
@@ -29,10 +27,31 @@ class BillingTest {
     Principal acme = () -> "acme";
     Principal orbit = () -> "orbit";
 
-    @org.junit.jupiter.api.BeforeAll
-    static void clean(@Autowired JdbcTemplate jdbc) {
-        jdbc.execute("truncate meterpay_spec.usage_event,meterpay_spec.attempt,meterpay_spec.journal,meterpay_spec.invoice");
-        jdbc.update("update meterpay_spec.subscription set cycle=1");
+    @org.springframework.test.context.DynamicPropertySource
+    static void schema(org.springframework.test.context.DynamicPropertyRegistry properties) {
+        String name = "spec_" + UUID.randomUUID().toString().replace("-", "");
+        properties.add("spring.flyway.default-schema", () -> name);
+        properties.add("spring.datasource.hikari.connection-init-sql", () -> "SET search_path TO " + name);
+    }
+
+    @Test void browserLoginAndMetering() throws Exception {
+        var login = mvc.perform(post("/login").with(csrf())
+                .param("username","orbit").param("password","test-account-password"))
+            .andExpect(status().is3xxRedirection()).andReturn();
+        var session = (org.springframework.mock.web.MockHttpSession) login.getRequest().getSession();
+        mvc.perform(get("/").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/app.js").session(session)).andExpect(status().isOk());
+        var json = mvc.perform(get("/api").session(session)).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        var token = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json).get("token").asText();
+        mvc.perform(post("/api/usage").session(session).header("X-CSRF-TOKEN",token)
+            .contentType("application/json").content("""
+                {"id":"11111111-aaaa-4444-bbbb-111111111111","cycle":1,"units":0}
+                """)).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/plan").session(session).header("X-CSRF-TOKEN",token)
+            .contentType("application/json").content("""
+                {"plan":"PRO","cycle":999}
+                """)).andExpect(status().isConflict());
     }
 
     @Test void pricesAtBoundary() {
@@ -94,3 +113,4 @@ class BillingTest {
             .andExpect(jsonPath("$.invoices[0].declines").value(1));
     }
 }
+
