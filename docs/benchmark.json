@@ -1,0 +1,19 @@
+{
+  "concurrency": 8,
+  "warmup": 100,
+  "writes": {
+    "requests": 1000,
+    "requestsPerSecond": 898,
+    "p50ms": 8.62,
+    "p95ms": 15.07,
+    "p99ms": 19.74
+  },
+  "replays": {
+    "requests": 1000,
+    "requestsPerSecond": 1465,
+    "p50ms": 5.1,
+    "p95ms": 8.93,
+    "p99ms": 10.63
+  },
+  "unitsAdded": 1100
+}

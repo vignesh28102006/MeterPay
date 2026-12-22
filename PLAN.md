@@ -25,3 +25,9 @@ One Spring application owns a PostgreSQL database. The authenticated account det
 ## First release review
 
 The [verification run](https://github.com/vignesh28102006/MeterPay/actions/runs/51100210416) passed the Java/PostgreSQL suite and the Chrome demo on Docker Compose. The SQL implementation uses Spring JDBC for explicit locking. The dashboard uses plain JavaScript. Version 1 supports a base fee with one overage rate per plan. Additional volume tiers, separate account credentials and automatic billing remain follow-up work.
+
+## Version 2 release review
+
+The [integration run](https://github.com/vignesh28102006/MeterPay/actions/runs/51101987785) passed seven Java tests, a React build, a two-browser billing flow and a Redis key check. The release adds separate credentials, read-only JWT reporting, automatic UTC month close, prorated plan changes, Redis caching, WebSocket updates and a reproducible [benchmark](docs/portfolio.md). Deployment is file-only by request.
+
+Future work includes external identity federation, persistent membership administration, credit notes, multi-instance event delivery and longer load tests.
