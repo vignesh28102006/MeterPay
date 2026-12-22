@@ -1,0 +1,6 @@
+.local/
+target/
+node_modules/
+.env
+.idea/
+*.log
