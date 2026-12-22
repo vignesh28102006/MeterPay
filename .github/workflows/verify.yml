@@ -38,6 +38,8 @@ jobs:
       DEMO_PASSWORD: testing-only-password
     steps:
       - uses: actions/checkout@v5
+      - run: DOMAIN=example.test docker compose -f compose.yaml -f compose.host.yaml config --quiet
+      - run: docker run --rm -e DOMAIN=example.test -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
       - run: docker compose up -d --build
       - run: pip install selenium
       - run: curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://localhost:8080/login >/dev/null
@@ -49,4 +51,5 @@ jobs:
           path: dashboard.png
       - if: failure()
         run: docker compose logs --tail 100
+
 
