@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties={
-    "DEMO_PASSWORD=test-account-password"
+    "DEMO_PASSWORD=acme-test-password","VIEWER_PASSWORD=viewer-test-password","ORBIT_PASSWORD=test-account-password"
 })
 @AutoConfigureMockMvc
 class BillingTest {
@@ -52,6 +52,42 @@ class BillingTest {
             .contentType("application/json").content("""
                 {"plan":"PRO","cycle":999}
                 """)).andExpect(status().isConflict());
+    }
+
+    @Test void reportingRequiresBearer() throws Exception {
+        mvc.perform(get("/api/report")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/report").with(user("acme"))).andExpect(status().isForbidden());
+        String json = mvc.perform(post("/reports/token").with(user("viewer")).with(csrf()))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String jwt = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json).get("access_token").asText();
+        mvc.perform(get("/api/report").header("Authorization","Bearer "+jwt))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.account.tenant").value("Acme"))
+            .andExpect(jsonPath("$.token").doesNotExist());
+        mvc.perform(post("/api/usage").header("Authorization","Bearer "+jwt))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test void leapMonth() {
+        var start = java.time.Instant.parse("2024-02-01T00:00:00Z");
+        var end = Periods.end(start);
+        assertEquals("2024-03-01T00:00:00Z",end.toString());
+        var q = Periods.quote(List.of(new Periods.Segment(start,Plan.STARTER),
+            new Periods.Segment(start.plusSeconds(29*43200),Plan.PRO)),end);
+        assertEquals(1900,q.base());
+        assertEquals(30000,q.included());
+        assertEquals(1901,q.price(30001));
+    }
+
+    @Test void recoverTwoMissedMonths(@Autowired Periods periods) {
+        var start = java.time.LocalDate.now(java.time.ZoneOffset.UTC).withDayOfMonth(1)
+            .minusMonths(2).atStartOfDay().toInstant(java.time.ZoneOffset.UTC);
+        db.update("insert into subscription(tenant,plan,period_start) values('Catchup','PRO',?)",
+            java.sql.Timestamp.from(start));
+        db.update("insert into plan_segment values('Catchup',1,?,'PRO')",java.sql.Timestamp.from(start));
+        periods.tick();
+        periods.tick();
+        assertEquals(3,db.queryForObject("select cycle from subscription where tenant='Catchup'",Integer.class));
+        assertEquals(5800,db.queryForObject("select sum(cents) from invoice where tenant='Catchup'",Integer.class));
     }
 
     @Test void pricesAtBoundary() {
@@ -101,12 +137,12 @@ class BillingTest {
         var payment = new Billing.Payment(UUID.randomUUID(),true);
         assertThrows(ResponseStatusException.class, () -> billing.pay(orbit,1,payment));
         assertFalse(billing.pay(acme,1,new Billing.Payment(UUID.randomUUID(),false)));
-        assertEquals(1,db.queryForObject("select count(*) from journal",Integer.class));
+        assertEquals(1,db.queryForObject("select count(*) from journal where tenant='Acme'",Integer.class));
         assertTrue(billing.pay(acme,1,payment));
         assertTrue(billing.pay(acme,1,payment));
         assertThrows(ResponseStatusException.class, () ->
             billing.pay(acme,1,new Billing.Payment(UUID.randomUUID(),true)));
-        assertEquals(2,db.queryForObject("select count(*) from journal",Integer.class));
+        assertEquals(2,db.queryForObject("select count(*) from journal where tenant='Acme'",Integer.class));
         assertThrows(DataAccessException.class, () -> db.update("delete from journal"));
         mvc.perform(get("/api").with(user("acme")))
             .andExpect(jsonPath("$.invoices[0].paid").value(true))

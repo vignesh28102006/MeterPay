@@ -2,3 +2,7 @@
 !pom.xml
 !src
 !src/**
+src/main/resources/static/app.js
+!ui
+!ui/**
+ui/node_modules

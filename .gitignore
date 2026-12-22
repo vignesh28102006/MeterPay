@@ -4,3 +4,4 @@ node_modules/
 .env
 .idea/
 *.log
+src/main/resources/static/app.js

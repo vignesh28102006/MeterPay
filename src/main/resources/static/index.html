@@ -1,27 +1,9 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MeterPay · Billing</title>
 <link rel="stylesheet" href="/style.css">
-<header><nav><strong><i>///</i> MeterPay</strong><small>SIMULATION</small><a href="/logout">Sign out</a></nav></header>
-<main>
-<p id="notice" role="status">Loading billing data…</p>
-<section hidden id="workspace">
-<h1 id="title"></h1>
-<article>
-<div><small id="plan"></small><h2 id="usage"></h2><progress id="meter"></progress><p id="quota"></p></div>
-<div><small>ESTIMATED INVOICE</small><h2 id="amount"></h2><p>Base fee + overage · USD</p></div>
-</article>
-<form id="controls">
-<label>API requests <input type="number" min="1" max="1000000000" value="12000" required></label>
-<button>Record usage</button><button type="button" id="change"></button>
-<button type="button" id="closeCycle">Close cycle →</button>
-</form>
-<h3>Invoices</h3><div class="scroll"><table>
-<thead><tr><th>Cycle</th><th>Plan</th><th>Requests</th><th>Amount</th><th>Declines</th><th>Settlement</th></tr></thead>
-<tbody id="invoices"></tbody></table></div>
-<h3>Journal</h3><div class="scroll"><table><thead><tr><th>Cycle</th><th>Debit</th><th>Credit</th><th>Amount</th></tr></thead><tbody id="journal"></tbody></table></div>
-<footer>Latest 30 records per table · Simulated payments only</footer>
-</section></main>
-<script src="/app.js"></script></html>
+</head>
+<body><div id="root"></div><script src="/app.js"></script></body></html>
