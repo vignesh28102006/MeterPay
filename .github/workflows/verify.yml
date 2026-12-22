@@ -17,28 +17,36 @@ jobs:
       DB_PASSWORD: ci-only
       DEMO_PASSWORD: testing-only-password
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --prefix ui && npm run build --prefix ui
       - run: mvn -B verify
   demo:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       DB_PASSWORD: ci-demo-only
+      ORBIT_PASSWORD: orbit-ci-demo-only
+      VIEWER_PASSWORD: viewer-ci-demo-only
       DEMO_PASSWORD: testing-only-password
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker compose up -d --build
       - run: pip install selenium
       - run: curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://localhost:8080/login >/dev/null
       - run: python tests/demo.py
-      - uses: actions/upload-artifact@v4
+      - run: docker compose exec -T redis redis-cli --scan --pattern 'meterpay:*' | grep -q meterpay
+      - uses: actions/upload-artifact@v6
         with:
           name: dashboard
           path: dashboard.png
       - if: failure()
         run: docker compose logs --tail 100
+
