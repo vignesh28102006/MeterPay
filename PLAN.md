@@ -21,3 +21,7 @@ One Spring application owns a PostgreSQL database. The authenticated account det
 2. Automate monthly UTC cutoffs, handle late usage, support prorated changes and issue corrective credit notes.
 3. Add reconciliation jobs, immutable audit exports, tracing, load tests and query plans. Measure throughput and p95 with a documented workload before making resume claims.
 4. Evaluate push updates and caching against measured read load. Keep real payment credentials and funds out of this project.
+
+## First release review
+
+The [verification run](https://github.com/vignesh28102006/MeterPay/actions/runs/51100210416) passed the Java/PostgreSQL suite and the Chrome demo on Docker Compose. The SQL implementation uses Spring JDBC for explicit locking. The dashboard uses plain JavaScript. Version 1 supports a base fee with one overage rate per plan. Additional volume tiers, separate account credentials and automatic billing remain follow-up work.
