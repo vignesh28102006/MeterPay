@@ -1,3 +1,5 @@
+![MeterPay cover with a two-column billing ledger.](.github/assets/project-cover.jpg)
+
 # MeterPay
 
 [![Verify](https://github.com/vignesh28102006/MeterPay/actions/workflows/verify.yml/badge.svg)](https://github.com/vignesh28102006/MeterPay/actions/workflows/verify.yml)
